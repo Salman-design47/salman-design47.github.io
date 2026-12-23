@@ -1,12 +1,23 @@
 // ---- Edit this file to change the site's text. No other code changes needed. ----
+// Text can be a plain string, or { en: '...', bn: '...' } for both languages.
 
 export const SCHOOL = {
-  name: 'Mojlishpur High School',
-  tagline: 'Official Results Portal',
+  name: { en: 'Mojlishpur High School', bn: 'মজলিশপুর উচ্চ বিদ্যালয়' },
+  tagline: { en: 'Official Results Portal', bn: 'অফিসিয়াল ফলাফল পোর্টাল' },
   // Fill these in (leave '' to hide):
   address: '',
   eiin: '',
   phone: '',
+  // Admin contact: shown in the footer, the "not found" message and the admin sign-in page.
+  contact: '+8801303094716',
+  facebook: 'https://www.facebook.com/mhs113031/',
+}
+
+// Where the admin panel saves results (GitHub repo that hosts this site).
+export const GITHUB = {
+  owner: 'mhs-113031',
+  repo: 'mhs-113031.github.io',
+  branch: 'main',
 }
 
 // One entry per result page. `publishAt` drives the countdown and the
@@ -15,26 +26,43 @@ export const SCHOOL = {
 export const RESULTS = [
   {
     id: 'admission',
-    label: 'Admission Result',
-    title: 'Admission Result',
-    description: 'Check whether you have been selected for admission.',
+    icon: '🎓',
+    label: { en: 'Admission Result', bn: 'ভর্তির ফলাফল' },
+    title: { en: 'Admission Result', bn: 'ভর্তি পরীক্ষার ফলাফল' },
+    description: {
+      en: 'Check whether you have been selected for admission.',
+      bn: 'ভর্তির জন্য নির্বাচিত হয়েছেন কিনা দেখুন।',
+    },
     publishAt: '2026-12-24T12:00:00+06:00',
-    pendingText: 'The admission result will be published on 24 December 2026 at 12:00 PM (Bangladesh time).',
+    pendingText: {
+      en: 'The admission result will be published on 24 December 2026 at 12:00 PM (Bangladesh time).',
+      bn: 'ভর্তির ফলাফল ২৪ ডিসেম্বর ২০২৬, দুপুর ১২:০০টায় প্রকাশিত হবে।',
+    },
   },
   {
     id: 'exam',
-    label: 'Exam Result',
-    title: 'Final Exam Result',
-    description: 'Check your final examination result.',
+    icon: '📝',
+    label: { en: 'Exam Result', bn: 'পরীক্ষার ফলাফল' },
+    title: { en: 'Final Exam Result', bn: 'বার্ষিক পরীক্ষার ফলাফল' },
+    description: {
+      en: 'Check your final examination result.',
+      bn: 'বার্ষিক পরীক্ষার ফলাফল দেখুন।',
+    },
     publishAt: null,
-    pendingText: 'The final exam result will be published soon. Please check back later.',
+    pendingText: {
+      en: 'The final exam result will be published soon. Please check back later.',
+      bn: 'বার্ষিক পরীক্ষার ফলাফল শীঘ্রই প্রকাশিত হবে। পরে আবার দেখুন।',
+    },
   },
 ]
 
 // Notices shown on the home page (newest first).
 export const NOTICES = [
   {
-    date: '24 December 2026',
-    text: 'Admission result will be published at 12:00 PM on this website.',
+    date: { en: '24 December 2026', bn: '২৪ ডিসেম্বর ২০২৬' },
+    text: {
+      en: 'Admission result will be published at 12:00 PM on this website.',
+      bn: 'ভর্তির ফলাফল দুপুর ১২:০০টায় এই ওয়েবসাইটে প্রকাশিত হবে।',
+    },
   },
 ]

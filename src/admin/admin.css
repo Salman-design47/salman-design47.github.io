@@ -1,0 +1,65 @@
+.admin main.a-main { max-width: 1200px; padding-bottom: 6rem; }
+.a-center { display: grid; place-items: start center; }
+.a-signin { width: 100%; max-width: 440px; margin-top: 1.5rem; display: grid; gap: .6rem; }
+.a-signin-logo { justify-self: center; }
+.a-signin h2 { text-align: center; margin: 0; }
+.a-signin > p.muted { text-align: center; margin: 0 0 .5rem; }
+.a-signin label { font-weight: 700; }
+.a-help { font-size: .92rem; }
+.a-help summary { cursor: pointer; color: var(--green); font-weight: 600; }
+.a-help ol { padding-left: 1.2rem; }
+.a-help code { background: #eef1f0; padding: 0 .3rem; border-radius: 4px; }
+
+.a-user { display: flex; align-items: center; gap: .75rem; font-size: .9rem; flex-wrap: wrap; justify-content: flex-end; }
+.a-link { color: #fff; }
+.a-signout { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); padding: .35rem .8rem; font-size: .85rem; }
+
+button.small { padding: .3rem .7rem; font-size: .82rem; border-radius: 7px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.danger { background: var(--red); border-color: var(--red); }
+button.danger:hover { background: #9e0c24; }
+button.danger-outline { background: #fff; color: var(--red); border-color: #e6a1ab; }
+button.danger-outline:hover { background: var(--red-soft); }
+
+.a-status { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.a-status p { margin: .3rem 0; }
+.a-status-actions { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
+.pill.draft { background: #e8e4ff; color: #4b3aa8; }
+.alert.ok { background: var(--green-soft); color: var(--green-dark); }
+.alert.warn { background: var(--amber-soft); color: #6e4000; }
+.alert { position: relative; }
+.alert a { color: inherit; font-weight: 700; }
+.a-x { position: absolute; right: .4rem; top: .3rem; background: transparent; border: 0; color: inherit; font-size: 1.2rem; padding: .1rem .5rem; }
+.a-x:hover { background: transparent; }
+
+.a-empty { text-align: center; padding: 2rem 1rem; }
+.a-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: center; }
+.a-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.a-fields label { display: grid; gap: .25rem; font-weight: 700; font-size: .9rem; }
+.a-toolbar { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.a-filter { max-width: 300px; padding: .55rem .8rem; }
+
+.a-table { max-height: 65vh; overflow: auto; }
+.a-table tbody tr { cursor: default; }
+.a-table td input { padding: .35rem .5rem; font-size: .9rem; min-width: 90px; }
+.a-actions { white-space: nowrap; text-align: right; position: sticky; right: 0; background: inherit; }
+td.a-actions { display: flex; gap: .35rem; justify-content: flex-end; background: #fff; }
+tr.a-editing { background: #fffbe8 !important; }
+tr.a-editing td.a-actions { background: #fffbe8; }
+tr.a-dupe td { background: #fff1d6; }
+.a-colx { background: transparent; border: 0; color: var(--muted); padding: 0 .25rem; font-size: 1rem; line-height: 1; }
+.a-colx:hover { background: transparent; color: var(--red); }
+.a-addcol { justify-content: flex-start; margin-top: .75rem; }
+.a-addcol input { max-width: 240px; padding: .45rem .7rem; }
+
+.a-publishbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #1d2521; color: #fff;
+  display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem max(1rem, calc((100vw - 1200px) / 2)); flex-wrap: wrap; }
+.a-publishbar button.secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
+
+.a-modal-bg { position: fixed; inset: 0; z-index: 30; background: rgba(10, 20, 15, .55); display: grid; place-items: center; padding: 1rem; }
+.a-modal { width: 100%; max-width: 480px; }
+.a-modal-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.a-confirm { display: grid; gap: .3rem; margin-top: .75rem; }
+
+.a-modal .alert, .a-status .alert, .admin p.alert { display: block; }
+.a-fields input, .a-confirm input { font-weight: 400; }

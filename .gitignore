@@ -28,3 +28,6 @@ samples/
 
 # Private files (e.g. real result sheets before publishing) — never commit
 private/
+
+# Windows download metadata
+*:Zone.Identifier

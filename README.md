@@ -51,3 +51,20 @@ npm run dev
 `npm install` also turns on a git **pre-push hook** (`.githooks/pre-push`): every push to `main`
 first runs `npm run build`, and a failed build cancels the push.
 Skip it once with `git push --no-verify`.
+
+## Admin panel — `/admin-mhs/`
+
+https://mhs-113031.github.io/admin-mhs/ lets staff view, add, edit and delete result rows,
+import/export CSV, publish, and remove a result from the site.
+
+- **Sign in** with a GitHub fine-grained token, created while signed in as `mhs-113031`:
+  Settings → Developer settings → Fine-grained tokens → *Only select repositories*:
+  `mhs-113031.github.io` → Permissions: **Contents: Read and write**, short expiry.
+  The token is kept only in that browser tab (sessionStorage) and cleared on sign out.
+- The page address is **not** a secret and the page is public; the token is what protects it.
+- Edits are a **draft** saved in that browser until you press **Publish to site**, which commits
+  `public/results/<id>.json` to `main` → the site updates in ~1–2 minutes.
+  Before the announced publish time it asks you to type `PUBLISH`.
+- Each publish from the panel is a commit on GitHub, so on this computer run
+  **`git pull --rebase` before pushing** again.
+- Pick **one** method on result day (panel *or* the CSV + git steps above), not both.
