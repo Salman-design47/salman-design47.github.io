@@ -259,8 +259,20 @@ export default function App() {
         </main>
 
         <footer className="site-footer">
-          <p><b>{pick(SCHOOL.name)}</b></p>
-          <p className="small">© {i18n.num(YEAR)} · <a href="#contact">{t('contact')}</a></p>
+          <div className="footer-inner">
+            <p className="footer-copy">
+              <img src="./logo-192.png" alt="" width="28" height="28" />
+              <span>© {i18n.num(YEAR)} <b>{pick(SCHOOL.name)}</b> · {t('allRights')}</span>
+            </p>
+            <div className="footer-links">
+              <a href="#contact">{t('contact')}</a>
+              {SCHOOL.facebook && (
+                <a href={SCHOOL.facebook} target="_blank" rel="noopener noreferrer" aria-label={t('facebook')}>
+                  <FbIcon /> Facebook
+                </a>
+              )}
+            </div>
+          </div>
         </footer>
       </div>
     </LangContext.Provider>
