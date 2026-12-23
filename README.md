@@ -47,3 +47,7 @@ Once the result is committed, don't push anything else before noon, or it goes l
 npm install
 npm run dev
 ```
+
+`npm install` also turns on a git **pre-push hook** (`.githooks/pre-push`): every push to `main`
+first runs `npm run build`, and a failed build cancels the push.
+Skip it once with `git push --no-verify`.
