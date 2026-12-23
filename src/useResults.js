@@ -51,10 +51,11 @@ export const findStatusColumn = (columns) => columns.find((c) => /(status|result
 export const findClassColumn = (columns) => columns.find((c) => /^class$/i.test(c.trim()))
 export const findMeritColumn = (columns) => columns.find((c) => /(merit|position|rank|serial)/i.test(c))
 
-// Normalize for matching: Bangla digits -> ASCII, trim, lowercase,
+// Normalize for matching: Unicode form, Bangla digits -> ASCII, trim, lowercase,
 // and drop leading zeros on pure numbers (Excel strips them).
 export function norm(v) {
   let s = String(v ?? '')
+    .normalize('NFD') // য় typed as য+় must match the precomposed letter
     .replace(/[\u09E6-\u09EF]/g, (d) => String(d.charCodeAt(0) - 0x09e6))
     .trim()
     .toLowerCase()

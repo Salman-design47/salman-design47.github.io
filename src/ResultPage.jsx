@@ -10,7 +10,7 @@ import { SCHOOL } from './config.js'
 const PAGE = 50
 // Wider results (e.g. per-subject marks) show only the first columns in the full list;
 // the result card always shows everything.
-const LIST_MAX_COLS = 10
+const LIST_MAX_COLS = 8
 const POLL_MS = 30000
 
 function Badge({ value }) {
@@ -137,7 +137,10 @@ export default function ResultPage({ config, roll, onRoll }) {
   }, [data, hasClasses, cls, classCol])
   // Hide columns that no student in these rows uses (e.g. Class 9 subjects for Class 6).
   const columns = useMemo(() => allColumns.filter((c) => rows.some((r) => r[c])), [allColumns, rows])
-  const listColumns = columns.length > LIST_MAX_COLS + 2 ? columns.slice(0, LIST_MAX_COLS) : columns
+  const listColumns = useMemo(() => {
+    const lc = hasClasses && cls ? columns.filter((c) => c !== classCol) : columns
+    return lc.length > LIST_MAX_COLS + 2 ? lc.slice(0, LIST_MAX_COLS) : lc
+  }, [columns, hasClasses, cls, classCol])
   const cols = useMemo(() => ({
     key: findKeyColumn(allColumns),
     name: findNameColumn(allColumns),
