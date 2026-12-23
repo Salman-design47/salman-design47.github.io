@@ -14,6 +14,7 @@ const FbIcon = () => (
 function parseHash() {
   const [tab = '', ...rest] = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')).split('/')
   const valid = RESULTS.some((r) => r.id === tab)
+  if (tab === 'contact') return { tab, roll: '' }
   return { tab: valid ? tab : 'home', roll: valid ? rest.join('/') : '' }
 }
 
@@ -37,6 +38,44 @@ function ResultTile({ r }) {
       <p className="muted">{pick(r.description)}</p>
       <span className="tile-cta">{status === 'ready' ? t('checkNow') : t('viewDetails')}</span>
     </a>
+  )
+}
+
+function Contact() {
+  const { t, pick, num } = useT()
+  return (
+    <section className="card contact-page">
+      <img className="contact-logo" src="./logo-192.png" alt="" width="88" height="88" />
+      <h2>{t('contactTitle')}</h2>
+      <p className="muted">{pick(SCHOOL.name)}</p>
+      <div className="contact-list">
+        {SCHOOL.contact && (
+          <a className="contact-item" href={`tel:${SCHOOL.contact}`}>
+            <span className="contact-icon" aria-hidden>📞</span>
+            <span><small>{t('adminContact')}</small><b>{num(formatPhone(SCHOOL.contact))}</b></span>
+          </a>
+        )}
+        {SCHOOL.facebook && (
+          <a className="contact-item" href={SCHOOL.facebook} target="_blank" rel="noopener noreferrer">
+            <span className="contact-icon fb" aria-hidden><FbIcon /></span>
+            <span><small>{t('facebook')}</small><b>facebook.com/{SCHOOL.facebook.replace(/^https?:\/\/(www\.)?facebook\.com\//, '').replace(/\/$/, '')}</b></span>
+          </a>
+        )}
+        {SCHOOL.address && (
+          <div className="contact-item">
+            <span className="contact-icon" aria-hidden>📍</span>
+            <span><small>{t('address')}</small><b>{pick(SCHOOL.address)}</b></span>
+          </div>
+        )}
+        {SCHOOL.eiin && (
+          <div className="contact-item">
+            <span className="contact-icon" aria-hidden>🏫</span>
+            <span><small>EIIN</small><b>{num(SCHOOL.eiin)}</b></span>
+          </div>
+        )}
+      </div>
+      <p className="muted small">{t('footerNote')}</p>
+    </section>
   )
 }
 
@@ -158,12 +197,14 @@ export default function App() {
   const links = [
     { href: '#home', id: 'home', label: t('home') },
     ...RESULTS.map((r) => ({ href: `#${r.id}`, id: r.id, label: pick(r.label) })),
+    { href: '#contact', id: 'contact', label: t('contact') },
   ]
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = active ? `${pick(active.label)} — ${pick(SCHOOL.name)}` : pick(SCHOOL.name)
-  }, [lang, active, pick])
+    document.title = active ? `${pick(active.label)} — ${pick(SCHOOL.name)}`
+      : route.tab === 'contact' ? `${t('contact')} — ${pick(SCHOOL.name)}` : pick(SCHOOL.name)
+  }, [lang, active, pick, route.tab, t])
 
   const setRoll = (input) => {
     // Bangla digits -> ASCII so shared links stay readable.
@@ -192,16 +233,16 @@ export default function App() {
                 tabIndex={navHidden ? 0 : -1} onClick={() => setMenuOpen((o) => !o)}>
                 <span /><span /><span />
               </button>
+              {showMenu && (
+                <div id="burger-menu" className="burger-menu no-print">
+                  {links.map((l) => (
+                    <a key={l.id} href={l.href} className={route.tab === l.id ? 'active' : ''}
+                      onClick={() => setMenuOpen(false)}>{l.label}</a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-          {showMenu && (
-            <div id="burger-menu" className="burger-menu no-print">
-              {links.map((l) => (
-                <a key={l.id} href={l.href} className={route.tab === l.id ? 'active' : ''}
-                  onClick={() => setMenuOpen(false)}>{l.label}</a>
-              ))}
-            </div>
-          )}
         </header>
         <nav className="main-nav no-print" aria-label="Main" ref={navRef}>
           <div className="nav-inner">
@@ -214,21 +255,12 @@ export default function App() {
         <main>
           {active
             ? <ResultPage key={active.id} config={active} roll={route.roll} onRoll={setRoll} />
-            : <Home />}
+            : route.tab === 'contact' ? <Contact /> : <Home />}
         </main>
 
         <footer className="site-footer">
           <p><b>{pick(SCHOOL.name)}</b></p>
-          {(SCHOOL.address || SCHOOL.eiin || SCHOOL.phone) && (
-            <p>{[pick(SCHOOL.address), SCHOOL.eiin && `EIIN: ${SCHOOL.eiin}`, SCHOOL.phone].filter(Boolean).join(' · ')}</p>
-          )}
-          {SCHOOL.contact && (
-            <p>{t('contact')}: <a className="tel" href={`tel:${SCHOOL.contact}`}>📞 {i18n.num(formatPhone(SCHOOL.contact))}</a></p>
-          )}
-          {SCHOOL.facebook && (
-            <p><a className="fb-link" href={SCHOOL.facebook} target="_blank" rel="noopener noreferrer"><FbIcon /> {t('facebook')}</a></p>
-          )}
-          <p className="small">© {i18n.num(YEAR)} · {t('footerNote')}</p>
+          <p className="small">© {i18n.num(YEAR)} · <a href="#contact">{t('contact')}</a></p>
         </footer>
       </div>
     </LangContext.Provider>

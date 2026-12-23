@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useResults, findKeyColumn, findNameColumn, findStatusColumn, findMeritColumn, findClassColumn, norm, statusKind,
 } from './useResults.js'
@@ -44,13 +44,21 @@ const VERDICT = {
   neutral: { icon: '📄', heading: 'result' },
 }
 
-function ResultCard({ row, columns, cols, onShare, shared }) {
+// Results with many columns (per-subject marks): the first SUMMARY_COLS go in the summary,
+// the rest in a compact "subject-wise marks" table.
+const SUMMARY_COLS = 10
+
+function ResultCard({ row, columns, allColumns = columns, cols, onShare, shared, onClose }) {
   const { t, num } = useT()
   const status = cols.status ? row[cols.status] : ''
   const kind = statusKind(status)
   const v = VERDICT[kind]
   const merit = cols.merit && row[cols.merit]
   const rest = columns.filter((c) => c !== cols.name && c !== cols.status)
+  // Split by position in the original file, so hidden empty columns don't shift the boundary.
+  const wide = allColumns.length > SUMMARY_COLS + 2
+  const summary = wide ? rest.filter((c) => allColumns.indexOf(c) < SUMMARY_COLS) : rest
+  const marks = wide ? rest.filter((c) => allColumns.indexOf(c) >= SUMMARY_COLS) : []
   return (
     <article className={`verdict ${kind}`} aria-live="polite">
       <div className="verdict-head">
@@ -59,23 +67,64 @@ function ResultCard({ row, columns, cols, onShare, shared }) {
           <p className="verdict-title">{t(v.heading)}</p>
           {status && <p className="verdict-status">{kind === 'wait' && merit ? t('waitingPos', { n: num(merit) }) : status}</p>}
         </div>
+        {onClose && (
+          <button type="button" className="rm-close no-print" aria-label={t('close')} onClick={onClose}>×</button>
+        )}
       </div>
       <div className="verdict-body">
         {cols.name && <p className="verdict-name">{row[cols.name]}</p>}
+        {wide && <h4 className="verdict-sub">{t('summary')}</h4>}
         <dl>
-          {rest.map((c) => (
+          {summary.map((c) => (
             <div key={c}>
               <dt>{c}</dt>
               <dd>{row[c] || '—'}</dd>
             </div>
           ))}
         </dl>
+        {marks.length > 0 && (
+          <>
+            <h4 className="verdict-sub">{t('subjectMarks')}</h4>
+            <table className="marks">
+              <tbody>
+                {marks.map((c) => (
+                  <tr key={c} className={/total|result|gpa|grade/i.test(c) ? 'strong' : ''}>
+                    <th scope="row">{c}</th>
+                    <td>{row[c] ? (/result|grade/i.test(c) ? <Badge value={row[c]} /> : row[c]) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
         <div className="verdict-actions no-print">
           <button className="secondary" onClick={() => window.print()}>🖨️ {t('print')}</button>
-          <button className="secondary" onClick={onShare}>{shared ? `✓ ${t('copied')}` : `🔗 ${t('share')}`}</button>
+          {onShare && <button className="secondary" onClick={onShare}>{shared ? `✓ ${t('copied')}` : `🔗 ${t('share')}`}</button>}
         </div>
       </div>
     </article>
+  )
+}
+
+// Full result of one student over the list (View button).
+function ResultModal({ children, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const prev = document.activeElement
+    ref.current?.querySelector('.rm-close')?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    document.documentElement.classList.add('modal-open')
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.documentElement.classList.remove('modal-open')
+      prev?.focus?.()
+    }
+  }, [onClose])
+  return (
+    <div className="rm-bg" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="rm-sheet" ref={ref}>{children}</div>
+    </div>
   )
 }
 
@@ -99,6 +148,7 @@ export default function ResultPage({ config, roll, onRoll }) {
   const [limit, setLimit] = useState(PAGE)
   const [shared, setShared] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [viewRow, setViewRow] = useState(null)
   const inputRef = useRef(null)
 
   // Auto-check for the result once publish time has passed.
@@ -148,6 +198,17 @@ export default function ResultPage({ config, roll, onRoll }) {
     merit: findMeritColumn(allColumns),
   }), [allColumns])
   const searchRoll = hasClasses ? routeRoll : roll
+  const classCounts = useMemo(() => {
+    const m = new Map()
+    if (hasClasses) for (const r of data.rows) m.set(r[classCol], (m.get(r[classCol]) || 0) + 1)
+    return m
+  }, [data, hasClasses, classCol])
+  const viewColumns = useMemo(() => {
+    if (!viewRow || !data) return []
+    const same = hasClasses ? data.rows.filter((r) => r[classCol] === viewRow[classCol]) : data.rows
+    return allColumns.filter((c) => same.some((r) => r[c]))
+  }, [viewRow, data, hasClasses, classCol, allColumns])
+  const closeView = useCallback(() => setViewRow(null), [])
 
   const matches = useMemo(() => {
     if (!data || !searchRoll || (hasClasses && !routeCls)) return null
@@ -201,8 +262,10 @@ export default function ResultPage({ config, roll, onRoll }) {
     if (!q) inputRef.current?.focus()
   }
 
+  const classLabel = (c) => (/^\d+$/.test(c) ? t('classN', { n: num(c) }) : c)
+
   const pickClass = (c) => {
-    setCls(c); setNeedCls(false); setChip(''); setLimit(PAGE)
+    setCls(c); setNeedCls(false); setChip(''); setFilter(''); setLimit(PAGE)
     // Re-run an existing search in the newly chosen class.
     if (routeRoll && hasClasses) onRoll(`${c}/${routeRoll}`)
   }
@@ -235,7 +298,7 @@ export default function ResultPage({ config, roll, onRoll }) {
                 {classes.map((c) => (
                   <button key={c} type="button" role="radio" aria-checked={norm(cls) === norm(c)}
                     className={`chip ${norm(cls) === norm(c) ? 'on' : ''}`} onClick={() => pickClass(c)}>
-                    {/^\d+$/.test(c) ? t('classN', { n: num(c) }) : c}
+                    {classLabel(c)}
                   </button>
                 ))}
               </div>
@@ -276,67 +339,102 @@ export default function ResultPage({ config, roll, onRoll }) {
           </div>
         )}
         {matches && matches.map((row, i) => (
-          <ResultCard key={i} row={row} columns={columns} cols={cols} onShare={share} shared={shared} />
+          <ResultCard key={i} row={row} columns={columns} allColumns={allColumns} cols={cols} onShare={share} shared={shared} />
         ))}
       </section>
 
-      <section className="card list-card">
-        <div className="list-head">
-          <h3>{t('fullList')}{hasClasses && cls ? ` · ${/^\d+$/.test(cls) ? t('classN', { n: num(cls) }) : cls}` : ''} <span className="muted">({num(rows.length)})</span></h3>
-          <input
-            className="filter no-print"
-            type="search"
-            placeholder={t('filterPlaceholder')}
-            value={filter}
-            onChange={(e) => { setFilter(e.target.value); setLimit(PAGE) }}
-          />
-        </div>
-
-        {chips && chips.length > 1 && (
-          <div className="chips no-print" role="group" aria-label={t('filterByStatus')}>
-            <button className={`chip ${!chip ? 'on' : ''}`} onClick={() => { setChip(''); setLimit(PAGE) }}>
-              {t('all')} <b>{num(rows.length)}</b>
-            </button>
-            {chips.map(([s, n]) => (
-              <button key={s} className={`chip ${statusKind(s)} ${chip === s ? 'on' : ''}`}
-                onClick={() => { setChip(chip === s ? '' : s); setLimit(PAGE) }}>
-                {s} <b>{num(n)}</b>
+      {hasClasses && !cls ? (
+        <section className="card list-card class-gate no-print">
+          <h3>{t('classList')}</h3>
+          <p className="muted">{t('pickClassList')}</p>
+          <div className="class-grid">
+            {classes.map((c) => (
+              <button key={c} type="button" className="class-btn" onClick={() => pickClass(c)}>
+                <b>{classLabel(c)}</b>
+                <span>{t('studentsN', { n: num(classCounts.get(c) || 0) })}</span>
               </button>
             ))}
           </div>
-        )}
+        </section>
+      ) : (
+        <section className="card list-card">
+          <div className="list-head">
+            <h3>{hasClasses ? t('classList') : t('fullList')}{hasClasses && cls ? ` · ${classLabel(cls)}` : ''} <span className="muted">({num(rows.length)})</span></h3>
+            <input
+              className="filter no-print"
+              type="search"
+              placeholder={t('filterPlaceholder')}
+              value={filter}
+              onChange={(e) => { setFilter(e.target.value); setLimit(PAGE) }}
+            />
+          </div>
 
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>{listColumns.map((c) => <th key={c}>{c}</th>)}</tr>
-            </thead>
-            <tbody>
-              {filtered.slice(0, limit).map((r, i) => (
-                <tr key={i} className={matches?.includes(r) ? 'hl' : ''}
-                  onClick={() => {
-                    if (hasClasses) setCls(r[classCol])
-                    onRoll(hasClasses ? `${r[classCol]}/${r[cols.key]}` : r[cols.key])
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }}>
-                  {listColumns.map((c) => (
-                    <td key={c}>{c === cols.status && r[c] ? <Badge value={r[c]} /> : r[c]}</td>
-                  ))}
-                </tr>
+          {hasClasses && (
+            <div className="chips class-tabs no-print" role="tablist" aria-label={t('selectClass')}>
+              {classes.map((c) => (
+                <button key={c} type="button" role="tab" aria-selected={norm(cls) === norm(c)}
+                  className={`chip ${norm(cls) === norm(c) ? 'on' : ''}`} onClick={() => pickClass(c)}>
+                  {classLabel(c)} <b>{num(classCounts.get(c) || 0)}</b>
+                </button>
               ))}
-              {filtered.length === 0 && (
-                <tr><td colSpan={listColumns.length} className="empty">{t('noMatch')}</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {filtered.length > limit && (
-          <button className="secondary more no-print" onClick={() => setLimit(limit + PAGE * 2)}>
-            {t('showMore', { n: num(filtered.length - limit) })}
-          </button>
-        )}
-        {data.updated && <p className="muted small">{t('lastUpdated', { v: data.updated })}</p>}
-      </section>
+            </div>
+          )}
+
+          {chips && chips.length > 1 && (
+            <div className="chips no-print" role="group" aria-label={t('filterByStatus')}>
+              <button className={`chip ${!chip ? 'on' : ''}`} onClick={() => { setChip(''); setLimit(PAGE) }}>
+                {t('all')} <b>{num(rows.length)}</b>
+              </button>
+              {chips.map(([s, n]) => (
+                <button key={s} className={`chip ${statusKind(s)} ${chip === s ? 'on' : ''}`}
+                  onClick={() => { setChip(chip === s ? '' : s); setLimit(PAGE) }}>
+                  {s} <b>{num(n)}</b>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {listColumns.map((c) => <th key={c}>{c}</th>)}
+                  <th className="view-col"><span className="sr-only">{t('fullResult')}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice(0, limit).map((r, i) => (
+                  <tr key={i} className={matches?.includes(r) ? 'hl' : ''} onClick={() => setViewRow(r)}>
+                    {listColumns.map((c) => (
+                      <td key={c}>{c === cols.status && r[c] ? <Badge value={r[c]} /> : r[c]}</td>
+                    ))}
+                    <td className="view-col">
+                      <button type="button" className="view-btn" onClick={(e) => { e.stopPropagation(); setViewRow(r) }}>
+                        {t('view')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && (
+                  <tr><td colSpan={listColumns.length + 1} className="empty">{t('noMatch')}</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {filtered.length > limit && (
+            <button className="secondary more no-print" onClick={() => setLimit(limit + PAGE * 2)}>
+              {t('showMore', { n: num(filtered.length - limit) })}
+            </button>
+          )}
+          {data.updated && <p className="muted small">{t('lastUpdated', { v: data.updated })}</p>}
+        </section>
+      )}
+
+      {viewRow && (
+        <ResultModal onClose={closeView}>
+          <ResultCard row={viewRow} columns={viewColumns} allColumns={allColumns} cols={cols} onClose={closeView} />
+        </ResultModal>
+      )}
     </>
   )
 }
