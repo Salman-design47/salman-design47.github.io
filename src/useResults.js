@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useState } from 'react'
+
+// Loads public/results/<name>.json at runtime.
+// A missing file means "not published yet".
+async function load(name) {
+  try {
+    const res = await fetch(`./results/${name}.json?t=${Date.now()}`, { cache: 'no-store' })
+    if (res.status === 404) return { status: 'unpublished' }
+    if (!res.ok) return { status: 'error', error: `HTTP ${res.status}` }
+    const data = await res.json()
+    if (!Array.isArray(data.rows) || data.rows.length === 0) return { status: 'unpublished' }
+    const columns = data.columns?.length ? data.columns : Object.keys(data.rows[0])
+    return { status: 'ready', data: { ...data, columns } }
+  } catch (err) {
+    // Dev servers may serve index.html for missing files -> JSON parse error.
+    if (err instanceof SyntaxError) return { status: 'unpublished' }
+    return { status: 'error', error: 'Network problem' }
+  }
+}
+
+export function useResults(name) {
+  const [state, setState] = useState({ status: 'loading' })
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    load(name).then((s) => {
+      if (cancelled) return
+      // Keep showing the old state while re-checking, unless it changed.
+      setState((prev) => (prev.status === s.status && s.status !== 'ready' ? prev : s))
+    })
+    return () => { cancelled = true }
+  }, [name, tick])
+
+  const reload = useCallback(() => setTick((t) => t + 1), [])
+  return { ...state, reload }
+}
+
+// Pick the column used for "search by roll".
+export function findKeyColumn(columns) {
+  return (
+    columns.find((c) => /roll/i.test(c)) ||
+    columns.find((c) => /(id|serial|reg)/i.test(c)) ||
+    columns[0]
+  )
+}
+
+export const findNameColumn = (columns) => columns.find((c) => /name/i.test(c))
+export const findStatusColumn = (columns) => columns.find((c) => /(status|result|remarks?)/i.test(c))
+export const findMeritColumn = (columns) => columns.find((c) => /(merit|position|rank|serial)/i.test(c))
+
+// Normalize for matching: Bangla digits -> ASCII, trim, lowercase,
+// and drop leading zeros on pure numbers (Excel strips them).
+export function norm(v) {
+  let s = String(v ?? '')
+    .replace(/[\u09E6-\u09EF]/g, (d) => String(d.charCodeAt(0) - 0x09e6))
+    .trim()
+    .toLowerCase()
+  if (/^\d+$/.test(s)) s = s.replace(/^0+(?=\d)/, '')
+  return s
+}
+
+// Classify a status value: 'ok' | 'wait' | 'bad' | 'neutral'
+export function statusKind(value) {
+  const v = norm(value)
+  if (!v) return 'neutral'
+  if (/wait/.test(v)) return 'wait'
+  if (/(fail|not|reject|absent|cancel)/.test(v)) return 'bad'
+  if (/(select|pass|admit|merit|qualif|promot|gpa)/.test(v)) return 'ok'
+  return 'neutral'
+}
