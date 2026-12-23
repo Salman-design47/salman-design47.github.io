@@ -41,6 +41,21 @@ React + Vite static site, deployed to GitHub Pages by `.github/workflows/deploy.
 Tip: prepare and check the JSON before noon, but **don't commit it** until 12:00.
 Once the result is committed, don't push anything else before noon, or it goes live early.
 
+## Publishing the annual exam result (one Excel file per class)
+
+The school's annual result sheets (`Class 6.xlsx` … `Class 9.xlsx`, with subject-wise marks)
+are converted directly, no CSV step. Keep them in `private/` (never committed):
+
+```
+python3 scripts/annual-xlsx-to-json.py private/results/annual/2026 --year 2026
+```
+
+This writes `public/results/exam.json` (Father's Name is included, Date of Birth is not) and
+lists any problems in the sheets: blank subject results, marks that don't add up to the
+subject total, wrong fail counts, merit order. Fix those in Excel and run it again, then
+check locally and publish as above (`git add public/results/exam.json`).
+Needs only Python 3 (no packages).
+
 ## Development
 
 ```
