@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SCHOOL, NOTICES, RESULTS } from './config.js'
 import ResultPage from './ResultPage.jsx'
 import { useResults } from './useResults.js'
@@ -10,7 +10,7 @@ const FbIcon = () => (
   <svg className="fb-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.23 2.68.23v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
 )
 
-// Routes: #home, #admission, #admission/1003
+// Routes: #home, #admission, #admission/1003, #admission/6/12 (class/roll)
 function parseHash() {
   const [tab = '', ...rest] = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')).split('/')
   const valid = RESULTS.some((r) => r.id === tab)
@@ -95,8 +95,37 @@ function LangSwitch({ lang, setLang }) {
   )
 }
 
+// True once the menu bar has scrolled up behind the sticky header.
+function useNavHidden(headerRef, navRef) {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    let frame = 0
+    const check = () => {
+      frame = 0
+      const h = headerRef.current?.getBoundingClientRect().bottom ?? 0
+      const n = navRef.current?.getBoundingClientRect().bottom ?? 0
+      setHidden(n <= h + 1)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check) }
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [headerRef, navRef])
+  return hidden
+}
+
 export default function App() {
   const [route, setRoute] = useState(parseHash)
+  const headerRef = useRef(null)
+  const navRef = useRef(null)
+  const navHidden = useNavHidden(headerRef, navRef)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const showMenu = menuOpen && navHidden
   const [lang, setLangState] = useState(initialLang)
   const i18n = useMemo(() => makeT(lang), [lang])
   const { t, pick } = i18n
@@ -115,6 +144,23 @@ export default function App() {
   const active = RESULTS.find((r) => r.id === route.tab)
 
   useEffect(() => {
+    if (!showMenu) return
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false) }
+    const onClick = (e) => { if (!headerRef.current?.contains(e.target)) setMenuOpen(false) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onClick)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onClick)
+    }
+  }, [showMenu])
+
+  const links = [
+    { href: '#home', id: 'home', label: t('home') },
+    ...RESULTS.map((r) => ({ href: `#${r.id}`, id: r.id, label: pick(r.label) })),
+  ]
+
+  useEffect(() => {
     document.documentElement.lang = lang
     document.title = active ? `${pick(active.label)} — ${pick(SCHOOL.name)}` : pick(SCHOOL.name)
   }, [lang, active, pick])
@@ -122,14 +168,15 @@ export default function App() {
   const setRoll = (input) => {
     // Bangla digits -> ASCII so shared links stay readable.
     const roll = String(input ?? '').trim().replace(/[\u09E6-\u09EF]/g, (d) => String(d.charCodeAt(0) - 0x09e6))
-    const h = roll ? `#${route.tab}/${encodeURIComponent(roll)}` : `#${route.tab}`
+    // "6/12" (class/roll) stays as two readable path segments.
+    const h = roll ? `#${route.tab}/${roll.split('/').map(encodeURIComponent).join('/')}` : `#${route.tab}`
     if (window.location.hash !== h) window.location.hash = h
   }
 
   return (
     <LangContext.Provider value={i18n}>
       <div className="app">
-        <header className="site-header">
+        <header className="site-header sticky" ref={headerRef}>
           <div className="header-inner">
             <a className="brand" href="#home">
               <img className="logo" src="./logo-192.png" alt="" width="56" height="56" />
@@ -138,14 +185,28 @@ export default function App() {
                 <p>{pick(SCHOOL.tagline)}</p>
               </div>
             </a>
-            <LangSwitch lang={lang} setLang={setLang} />
+            <div className="header-tools">
+              <LangSwitch lang={lang} setLang={setLang} />
+              <button type="button" className={`burger no-print ${navHidden ? 'show' : ''}`}
+                aria-label={t('menu')} aria-expanded={showMenu} aria-controls="burger-menu"
+                tabIndex={navHidden ? 0 : -1} onClick={() => setMenuOpen((o) => !o)}>
+                <span /><span /><span />
+              </button>
+            </div>
           </div>
+          {showMenu && (
+            <div id="burger-menu" className="burger-menu no-print">
+              {links.map((l) => (
+                <a key={l.id} href={l.href} className={route.tab === l.id ? 'active' : ''}
+                  onClick={() => setMenuOpen(false)}>{l.label}</a>
+              ))}
+            </div>
+          )}
         </header>
-        <nav className="no-print" aria-label="Main">
+        <nav className="main-nav no-print" aria-label="Main" ref={navRef}>
           <div className="nav-inner">
-            <a href="#home" className={route.tab === 'home' ? 'active' : ''}>{t('home')}</a>
-            {RESULTS.map((r) => (
-              <a key={r.id} href={`#${r.id}`} className={route.tab === r.id ? 'active' : ''}>{pick(r.label)}</a>
+            {links.map((l) => (
+              <a key={l.id} href={l.href} className={route.tab === l.id ? 'active' : ''}>{l.label}</a>
             ))}
           </div>
         </nav>

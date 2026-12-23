@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  useResults, findKeyColumn, findNameColumn, findStatusColumn, findMeritColumn, norm, statusKind,
+  useResults, findKeyColumn, findNameColumn, findStatusColumn, findMeritColumn, findClassColumn, norm, statusKind,
 } from './useResults.js'
 import Countdown from './Countdown.jsx'
 import { useNow } from './useNow.js'
@@ -8,6 +8,9 @@ import { useT, formatPhone } from './i18n.js'
 import { SCHOOL } from './config.js'
 
 const PAGE = 50
+// Wider results (e.g. per-subject marks) show only the first columns in the full list;
+// the result card always shows everything.
+const LIST_MAX_COLS = 10
 const POLL_MS = 30000
 
 function Badge({ value }) {
@@ -82,7 +85,15 @@ export default function ResultPage({ config, roll, onRoll }) {
   const state = useResults(config.id)
   const { status, data, reload } = state
   const now = useNow(1000)
-  const [query, setQuery] = useState(roll || '')
+  // With a "Class" column the route is "class/roll" (e.g. "6/12").
+  const split = (r) => {
+    const i = (r || '').indexOf('/')
+    return i < 0 ? ['', r || ''] : [r.slice(0, i), r.slice(i + 1)]
+  }
+  const [routeCls, routeRoll] = split(roll)
+  const [query, setQuery] = useState(routeRoll)
+  const [cls, setCls] = useState(routeCls)
+  const [needCls, setNeedCls] = useState(false)
   const [filter, setFilter] = useState('')
   const [chip, setChip] = useState('')
   const [limit, setLimit] = useState(PAGE)
@@ -108,38 +119,54 @@ export default function ResultPage({ config, roll, onRoll }) {
 
   // Keep the box in sync when the URL changes (e.g. back button).
   const [prevRoll, setPrevRoll] = useState(roll)
-  if (roll !== prevRoll) { setPrevRoll(roll); setQuery(roll || '') }
+  if (roll !== prevRoll) {
+    setPrevRoll(roll); setQuery(routeRoll)
+    if (routeCls) setCls(routeCls)
+  }
 
-  const columns = useMemo(() => data?.columns || [], [data])
+  const allColumns = useMemo(() => data?.columns || [], [data])
+  const classCol = useMemo(() => findClassColumn(allColumns), [allColumns])
+  const classes = useMemo(
+    () => (classCol && data ? [...new Set(data.rows.map((r) => r[classCol]).filter(Boolean))] : []),
+    [classCol, data])
+  const hasClasses = classes.length > 0
+  // The rows of the chosen class (all rows if the file has no classes or none is chosen yet).
+  const rows = useMemo(() => {
+    if (!data) return []
+    return hasClasses && cls ? data.rows.filter((r) => norm(r[classCol]) === norm(cls)) : data.rows
+  }, [data, hasClasses, cls, classCol])
+  // Hide columns that no student in these rows uses (e.g. Class 9 subjects for Class 6).
+  const columns = useMemo(() => allColumns.filter((c) => rows.some((r) => r[c])), [allColumns, rows])
+  const listColumns = columns.length > LIST_MAX_COLS + 2 ? columns.slice(0, LIST_MAX_COLS) : columns
   const cols = useMemo(() => ({
-    key: findKeyColumn(columns),
-    name: findNameColumn(columns),
-    status: findStatusColumn(columns),
-    merit: findMeritColumn(columns),
-  }), [columns])
+    key: findKeyColumn(allColumns),
+    name: findNameColumn(allColumns),
+    status: findStatusColumn(allColumns),
+    merit: findMeritColumn(allColumns),
+  }), [allColumns])
+  const searchRoll = hasClasses ? routeRoll : roll
 
   const matches = useMemo(() => {
-    if (!data || !roll) return null
-    return data.rows.filter((r) => norm(r[cols.key]) === norm(roll))
-  }, [data, cols.key, roll])
+    if (!data || !searchRoll || (hasClasses && !routeCls)) return null
+    return rows.filter((r) => norm(r[cols.key]) === norm(searchRoll))
+  }, [data, rows, cols.key, searchRoll, hasClasses, routeCls])
 
   const filtered = useMemo(() => {
-    if (!data) return []
     const f = norm(filter)
-    return data.rows.filter((r) =>
+    return rows.filter((r) =>
       (!chip || (r[cols.status] || '—') === chip) &&
-      (!f || columns.some((c) => norm(r[c]).includes(f))))
-  }, [data, filter, chip, columns, cols.status])
+      (!f || listColumns.some((c) => norm(r[c]).includes(f))))
+  }, [rows, filter, chip, listColumns, cols.status])
 
   const chips = useMemo(() => {
     if (!data || !cols.status) return null
     const m = new Map()
-    for (const r of data.rows) {
+    for (const r of rows) {
       const v = r[cols.status] || '—'
       m.set(v, (m.get(v) || 0) + 1)
     }
     return m.size <= 6 ? [...m.entries()] : null
-  }, [data, cols.status])
+  }, [data, rows, cols.status])
 
   if (status === 'loading') {
     return (
@@ -165,14 +192,21 @@ export default function ResultPage({ config, roll, onRoll }) {
   const submit = (e) => {
     e.preventDefault()
     const q = query.trim()
-    onRoll(q)
     setShared(false)
+    if (hasClasses && !cls) { setNeedCls(true); return }
+    onRoll(hasClasses && q ? `${cls}/${q}` : q)
     if (!q) inputRef.current?.focus()
+  }
+
+  const pickClass = (c) => {
+    setCls(c); setNeedCls(false); setChip(''); setLimit(PAGE)
+    // Re-run an existing search in the newly chosen class.
+    if (routeRoll && hasClasses) onRoll(`${c}/${routeRoll}`)
   }
 
   const share = async () => {
     const url = window.location.href
-    const text = `${pick(data.title) || title} — ${cols.key} ${roll}`
+    const text = `${pick(data.title) || title} — ${hasClasses ? `${t('classN', { n: routeCls })}, ` : ''}${cols.key} ${searchRoll}`
     try {
       if (navigator.share) await navigator.share({ title: text, url })
       else { await navigator.clipboard.writeText(url); setShared(true) }
@@ -191,6 +225,20 @@ export default function ResultPage({ config, roll, onRoll }) {
         </div>
 
         <form className="search" onSubmit={submit} role="search">
+          {hasClasses && (
+            <fieldset className="class-pick">
+              <legend>{t('selectClass')}</legend>
+              <div className="chips" role="radiogroup">
+                {classes.map((c) => (
+                  <button key={c} type="button" role="radio" aria-checked={norm(cls) === norm(c)}
+                    className={`chip ${norm(cls) === norm(c) ? 'on' : ''}`} onClick={() => pickClass(c)}>
+                    {/^\d+$/.test(c) ? t('classN', { n: num(c) }) : c}
+                  </button>
+                ))}
+              </div>
+              {needCls && <p className="alert bad" role="alert">{t('pickClassFirst')}</p>}
+            </fieldset>
+          )}
           <label htmlFor={`q-${config.id}`}>{t('enterKey', { key: cols.key })}</label>
           <div className="search-row">
             <div className="input-wrap">
@@ -200,7 +248,7 @@ export default function ResultPage({ config, roll, onRoll }) {
                 inputMode="numeric"
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder={t('eg', { v: data.rows[0]?.[cols.key] ?? '' })}
+                placeholder={t('eg', { v: rows[0]?.[cols.key] ?? '' })}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -215,7 +263,9 @@ export default function ResultPage({ config, roll, onRoll }) {
 
         {matches && matches.length === 0 && (
           <div className="alert bad" role="alert">
-            <strong>{t('notFound', { key: cols.key, roll })}</strong>
+            <strong>{hasClasses
+              ? t('notFoundClass', { cls: num(routeCls), key: cols.key, roll: searchRoll })
+              : t('notFound', { key: cols.key, roll })}</strong>
             <span>{t('notFoundHelp')}</span>
             {SCHOOL.contact && (
               <a className="tel" href={`tel:${SCHOOL.contact}`}>📞 {t('contactHelp', { phone: num(formatPhone(SCHOOL.contact)) })}</a>
@@ -229,7 +279,7 @@ export default function ResultPage({ config, roll, onRoll }) {
 
       <section className="card list-card">
         <div className="list-head">
-          <h3>{t('fullList')} <span className="muted">({num(data.rows.length)})</span></h3>
+          <h3>{t('fullList')}{hasClasses && cls ? ` · ${/^\d+$/.test(cls) ? t('classN', { n: num(cls) }) : cls}` : ''} <span className="muted">({num(rows.length)})</span></h3>
           <input
             className="filter no-print"
             type="search"
@@ -242,7 +292,7 @@ export default function ResultPage({ config, roll, onRoll }) {
         {chips && chips.length > 1 && (
           <div className="chips no-print" role="group" aria-label={t('filterByStatus')}>
             <button className={`chip ${!chip ? 'on' : ''}`} onClick={() => { setChip(''); setLimit(PAGE) }}>
-              {t('all')} <b>{num(data.rows.length)}</b>
+              {t('all')} <b>{num(rows.length)}</b>
             </button>
             {chips.map(([s, n]) => (
               <button key={s} className={`chip ${statusKind(s)} ${chip === s ? 'on' : ''}`}
@@ -256,19 +306,23 @@ export default function ResultPage({ config, roll, onRoll }) {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr>
+              <tr>{listColumns.map((c) => <th key={c}>{c}</th>)}</tr>
             </thead>
             <tbody>
               {filtered.slice(0, limit).map((r, i) => (
                 <tr key={i} className={matches?.includes(r) ? 'hl' : ''}
-                  onClick={() => { onRoll(r[cols.key]); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-                  {columns.map((c) => (
+                  onClick={() => {
+                    if (hasClasses) setCls(r[classCol])
+                    onRoll(hasClasses ? `${r[classCol]}/${r[cols.key]}` : r[cols.key])
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}>
+                  {listColumns.map((c) => (
                     <td key={c}>{c === cols.status && r[c] ? <Badge value={r[c]} /> : r[c]}</td>
                   ))}
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={columns.length} className="empty">{t('noMatch')}</td></tr>
+                <tr><td colSpan={listColumns.length} className="empty">{t('noMatch')}</td></tr>
               )}
             </tbody>
           </table>

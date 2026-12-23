@@ -47,6 +47,8 @@ export function findKeyColumn(columns) {
 
 export const findNameColumn = (columns) => columns.find((c) => /name/i.test(c))
 export const findStatusColumn = (columns) => columns.find((c) => /(status|result|remarks?)/i.test(c))
+// A "Class" column splits one file into classes: students pick a class, then type their roll.
+export const findClassColumn = (columns) => columns.find((c) => /^class$/i.test(c.trim()))
 export const findMeritColumn = (columns) => columns.find((c) => /(merit|position|rank|serial)/i.test(c))
 
 // Normalize for matching: Bangla digits -> ASCII, trim, lowercase,
@@ -65,7 +67,7 @@ export function statusKind(value) {
   const v = norm(value)
   if (!v) return 'neutral'
   if (/wait/.test(v)) return 'wait'
-  if (/(fail|not|reject|absent|cancel)/.test(v)) return 'bad'
-  if (/(select|pass|admit|merit|qualif|promot|gpa)/.test(v)) return 'ok'
+  if (/(fail|not|reject|absent|cancel|ফেল|অকৃতকার্য|অনুপস্থিত)/.test(v)) return 'bad'
+  if (/(select|pass|admit|merit|qualif|promot|gpa|পাস|উত্তীর্ণ|নির্বাচিত)/.test(v)) return 'ok'
   return 'neutral'
 }
