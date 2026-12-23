@@ -25,3 +25,6 @@ dist-ssr
 
 # Test/sample data — never commit
 samples/
+
+# Private files (e.g. real result sheets before publishing) — never commit
+private/
