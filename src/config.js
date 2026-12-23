@@ -52,7 +52,7 @@ export const RESULTS = [
     // Printable result card (shown for each student's details).
     card: {
       examTitle: 'বার্ষিক পরীক্ষা-২০২৬',
-      publishedOn: '২০ ডিসেম্বর, ২০২৬',
+      publishedOn: '২৪ ডিসেম্বর, ২০২৬',
     },
     pendingText: {
       en: 'The final exam result will be published soon. Please check back later.',
