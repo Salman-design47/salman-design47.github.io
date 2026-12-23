@@ -5,7 +5,7 @@ export const SCHOOL = {
   name: { en: 'Mojlishpur High School', bn: 'মজলিশপুর উচ্চ বিদ্যালয়' },
   tagline: { en: 'Official Results Portal', bn: 'অফিসিয়াল ফলাফল পোর্টাল' },
   // Fill these in (leave '' to hide):
-  address: '',
+  address: { en: 'Mojlishpur, Kendua, Netrokona', bn: 'মজলিশপুর, কেন্দুয়া, নেত্রকোণা' },
   eiin: '',
   phone: '',
   // Admin contact: shown in the footer, the "not found" message and the admin sign-in page.
@@ -49,6 +49,11 @@ export const RESULTS = [
       bn: 'বার্ষিক পরীক্ষার ফলাফল দেখুন।',
     },
     publishAt: null,
+    // Printable result card (shown for each student's details).
+    card: {
+      examTitle: 'বার্ষিক পরীক্ষা-২০২৬',
+      publishedOn: '২০ ডিসেম্বর, ২০২৬',
+    },
     pendingText: {
       en: 'The final exam result will be published soon. Please check back later.',
       bn: 'বার্ষিক পরীক্ষার ফলাফল শীঘ্রই প্রকাশিত হবে। পরে আবার দেখুন।',
@@ -66,3 +71,24 @@ export const NOTICES = [
     },
   },
 ]
+
+// ---- Result card: full marks per subject, by class ----
+// Keys: bangla1, bangla2, english1, english2, math, religion, ict, bgs, science,
+// agriculture, physics, chemistry, biology, higherMath, history, geography, civics.
+// Class 6 is taken from the school's result card; 7 and 8 have the same subjects.
+// Leave a subject out (or a class out) to show the cell blank.
+const JUNIOR_FULL = {
+  bangla1: 100, bangla2: 50, english1: 100, english2: 50, math: 100, religion: 100,
+  ict: 25, bgs: 100, science: 100, agriculture: 50,
+}
+export const FULL_MARKS = {
+  6: JUNIOR_FULL,
+  7: JUNIOR_FULL,
+  8: JUNIOR_FULL,
+  // 9: { bangla1: 100, ... }  // TODO: fill in Class 9 full marks
+}
+
+// Pass marks legend in the card's top-right corner: [full, written pass, MCQ pass]
+// (two values = one combined pass mark). Classes without an entry hide the legend.
+const JUNIOR_PASS = [[100, 23, 10], [50, 17], [25, 8]]
+export const PASS_MARKS = { 6: JUNIOR_PASS, 7: JUNIOR_PASS, 8: JUNIOR_PASS }

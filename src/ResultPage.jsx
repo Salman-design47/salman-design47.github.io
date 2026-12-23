@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  useResults, findKeyColumn, findNameColumn, findStatusColumn, findMeritColumn, findClassColumn, norm, statusKind,
+  useResults, findKeyColumn, findNameColumn, findStatusColumn, findMeritColumn, findClassColumn, norm, statusKind, hasMarksSheet,
 } from './useResults.js'
 import Countdown from './Countdown.jsx'
 import { useNow } from './useNow.js'
 import { useT, formatPhone } from './i18n.js'
 import { SCHOOL } from './config.js'
+import ResultSheet from './ResultSheet.jsx'
 
 const PAGE = 50
 // Wider results (e.g. per-subject marks) show only the first columns in the full list;
@@ -106,28 +107,6 @@ function ResultCard({ row, columns, allColumns = columns, cols, onShare, shared,
   )
 }
 
-// Full result of one student over the list (View button).
-function ResultModal({ children, onClose }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const prev = document.activeElement
-    ref.current?.querySelector('.rm-close')?.focus()
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    document.documentElement.classList.add('modal-open')
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.documentElement.classList.remove('modal-open')
-      prev?.focus?.()
-    }
-  }, [onClose])
-  return (
-    <div className="rm-bg" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="rm-sheet" ref={ref}>{children}</div>
-    </div>
-  )
-}
-
 export default function ResultPage({ config, roll, onRoll }) {
   const { t, num, pick } = useT()
   const title = pick(config.title)
@@ -148,7 +127,6 @@ export default function ResultPage({ config, roll, onRoll }) {
   const [limit, setLimit] = useState(PAGE)
   const [shared, setShared] = useState(false)
   const [checking, setChecking] = useState(false)
-  const [viewRow, setViewRow] = useState(null)
   const inputRef = useRef(null)
 
   // Auto-check for the result once publish time has passed.
@@ -198,17 +176,13 @@ export default function ResultPage({ config, roll, onRoll }) {
     merit: findMeritColumn(allColumns),
   }), [allColumns])
   const searchRoll = hasClasses ? routeRoll : roll
+  const sheetMode = hasMarksSheet(allColumns)
   const classCounts = useMemo(() => {
     const m = new Map()
     if (hasClasses) for (const r of data.rows) m.set(r[classCol], (m.get(r[classCol]) || 0) + 1)
     return m
   }, [data, hasClasses, classCol])
-  const viewColumns = useMemo(() => {
-    if (!viewRow || !data) return []
-    const same = hasClasses ? data.rows.filter((r) => r[classCol] === viewRow[classCol]) : data.rows
-    return allColumns.filter((c) => same.some((r) => r[c]))
-  }, [viewRow, data, hasClasses, classCol, allColumns])
-  const closeView = useCallback(() => setViewRow(null), [])
+
 
   const matches = useMemo(() => {
     if (!data || !searchRoll || (hasClasses && !routeCls)) return null
@@ -279,6 +253,30 @@ export default function ResultPage({ config, roll, onRoll }) {
     } catch { /* user cancelled */ }
   }
 
+  const openRow = (r) => {
+    if (hasClasses) setCls(r[classCol])
+    onRoll(hasClasses ? `${r[classCol]}/${r[cols.key]}` : r[cols.key])
+    window.scrollTo({ top: 0 })
+  }
+
+  // Details page: one student's result card.
+  if (matches && matches.length > 0) {
+    return (
+      <>
+        <div className="detail-bar no-print">
+          <button className="secondary" onClick={() => { onRoll(''); window.scrollTo({ top: 0 }) }}>← {t('backToList')}</button>
+          <div className="detail-actions">
+            <button className="secondary" onClick={() => window.print()}>🖨️ {t('print')}</button>
+            <button className="secondary" onClick={share}>{shared ? `✓ ${t('copied')}` : `🔗 ${t('share')}`}</button>
+          </div>
+        </div>
+        {matches.map((row, i) => (sheetMode
+          ? <ResultSheet key={i} row={row} config={config} />
+          : <ResultCard key={i} row={row} columns={columns} allColumns={allColumns} cols={cols} onShare={share} shared={shared} />))}
+      </>
+    )
+  }
+
   return (
     <>
       <section className="card search-card">
@@ -338,9 +336,6 @@ export default function ResultPage({ config, roll, onRoll }) {
             )}
           </div>
         )}
-        {matches && matches.map((row, i) => (
-          <ResultCard key={i} row={row} columns={columns} allColumns={allColumns} cols={cols} onShare={share} shared={shared} />
-        ))}
       </section>
 
       {hasClasses && !cls ? (
@@ -404,12 +399,12 @@ export default function ResultPage({ config, roll, onRoll }) {
               </thead>
               <tbody>
                 {filtered.slice(0, limit).map((r, i) => (
-                  <tr key={i} className={matches?.includes(r) ? 'hl' : ''} onClick={() => setViewRow(r)}>
+                  <tr key={i} onClick={() => openRow(r)}>
                     {listColumns.map((c) => (
                       <td key={c}>{c === cols.status && r[c] ? <Badge value={r[c]} /> : r[c]}</td>
                     ))}
                     <td className="view-col">
-                      <button type="button" className="view-btn" onClick={(e) => { e.stopPropagation(); setViewRow(r) }}>
+                      <button type="button" className="view-btn" onClick={(e) => { e.stopPropagation(); openRow(r) }}>
                         {t('view')}
                       </button>
                     </td>
@@ -430,11 +425,6 @@ export default function ResultPage({ config, roll, onRoll }) {
         </section>
       )}
 
-      {viewRow && (
-        <ResultModal onClose={closeView}>
-          <ResultCard row={viewRow} columns={viewColumns} allColumns={allColumns} cols={cols} onClose={closeView} />
-        </ResultModal>
-      )}
     </>
   )
 }

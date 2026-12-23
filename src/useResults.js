@@ -72,3 +72,6 @@ export function statusKind(value) {
   if (/(select|pass|admit|merit|qualif|promot|gpa|পাস|উত্তীর্ণ|নির্বাচিত)/.test(v)) return 'ok'
   return 'neutral'
 }
+
+// True when the result file has per-subject columns the result card understands.
+export const hasMarksSheet = (columns) => columns.includes('Bangla 1st Written') && columns.includes('Bangla Total')
