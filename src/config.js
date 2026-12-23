@@ -81,11 +81,18 @@ const JUNIOR_FULL = {
   bangla1: 100, bangla2: 50, english1: 100, english2: 50, math: 100, religion: 100,
   ict: 25, bgs: 100, science: 100, agriculture: 50,
 }
+// Class 9 (from the result sheet's subject table, total 1125). Group subjects share one entry
+// per pair: Science/BGS, History/Physics, Geography/Chemistry, Civics/Biology, Agriculture/Higher Math.
+const CLASS9_FULL = {
+  bangla1: 100, bangla2: 100, english1: 100, english2: 100, math: 100, religion: 100, ict: 25,
+  science: 100, bgs: 100, history: 100, physics: 100, geography: 100, chemistry: 100,
+  civics: 100, biology: 100, agriculture: 100, higherMath: 100,
+}
 export const FULL_MARKS = {
   6: JUNIOR_FULL,
   7: JUNIOR_FULL,
   8: JUNIOR_FULL,
-  // 9: { bangla1: 100, ... }  // TODO: fill in Class 9 full marks
+  9: CLASS9_FULL,
 }
 
 // Pass marks legend in the card's top-right corner: [full, written pass, MCQ pass]

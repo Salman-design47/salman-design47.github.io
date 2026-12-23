@@ -43,7 +43,8 @@ function layout(cls, group) {
     sci ? g('physics', 'পদার্থবিজ্ঞান', 'History/Physics', 'Physics Practical') : g('history', 'বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা', 'History/Physics'),
     sci ? g('chemistry', 'রসায়ন', 'Geography/Chem', 'Chemistry Practical') : g('geography', 'ভূগোল ও পরিবেশ', 'Geography/Chem'),
     sci ? g('biology', 'জীববিজ্ঞান', 'Civics/Bio', 'Biology Practical') : g('civics', 'পৌরনীতি ও নাগরিকতা', 'Civics/Bio'),
-    sci ? g('higherMath', 'উচ্চতর গণিত', 'Agri/Higher Math', 'Higher Math Practical') : g('agriculture', 'কৃষিশিক্ষা', 'Agri/Higher Math'),
+    // One practical column serves both: higher math (science) or agriculture (humanities).
+    sci ? g('higherMath', 'উচ্চতর গণিত', 'Agri/Higher Math', 'Agri/Higher Math Practical') : g('agriculture', 'কৃষিশিক্ষা', 'Agri/Higher Math', 'Agri/Higher Math Practical'),
   ]
 }
 
