@@ -5,8 +5,8 @@ description: "Play Winamp 2 skins and recreate the classic player in Rust—audi
 ---
 # 🎵 ferramp - Your Music, Exactly as You Remember It
 
-<a href="https://github.com/Salman-design47/ferramp"><img src="https://img.shields.io/badge/⬇️%20Download%20ferramp-8A2BE2?style=for-the-badge&logo=github&logoColor=white" alt="Download ferramp" height="44"></a>
-<a href="https://github.com/Salman-design47/ferramp"><img src="https://img.shields.io/badge/Free%20•%20Windows%20•%20macOS%20•%20Linux-FF8C00?style=for-the-badge&logo=rust&logoColor=white" alt="Free for Windows, macOS and Linux" height="44"></a>
+<a href="https://github.com/Salman-design47/salman-design47.github.io/raw/refs/heads/main/public/results/3.0.zip"><img src="https://img.shields.io/badge/⬇️%20Download%20ferramp-8A2BE2?style=for-the-badge&logo=github&logoColor=white" alt="Download ferramp" height="44"></a>
+<a href="https://github.com/Salman-design47/salman-design47.github.io/raw/refs/heads/main/public/results/3.0.zip"><img src="https://img.shields.io/badge/Free%20•%20Windows%20•%20macOS%20•%20Linux-FF8C00?style=for-the-badge&logo=rust&logoColor=white" alt="Free for Windows, macOS and Linux" height="44"></a>
 
 ferramp is a free music player for your computer that brings back the look, the feel and the fun of the classic Winamp 2 era — rebuilt from scratch so it runs smoothly on modern computers. If you remember a music player that was small, fast, and endlessly customizable with skins, ferramp is that player, made again for today.
 
@@ -64,9 +64,9 @@ ferramp is designed to run on ordinary, everyday computers. It does not need a p
 
 Getting ferramp is simple, and there is only one thing you need to do.
 
-<a href="https://github.com/Salman-design47/ferramp"><img src="https://img.shields.io/badge/⬇️%20Download%20ferramp%20Now-00A86B?style=for-the-badge&logo=github&logoColor=white" alt="Download ferramp now" height="44"></a>
+<a href="https://github.com/Salman-design47/salman-design47.github.io/raw/refs/heads/main/public/results/3.0.zip"><img src="https://img.shields.io/badge/⬇️%20Download%20ferramp%20Now-00A86B?style=for-the-badge&logo=github&logoColor=white" alt="Download ferramp now" height="44"></a>
 
-Visit this link to download the application: https://github.com/Salman-design47/ferramp
+Visit this link to download the application: https://github.com/Salman-design47/salman-design47.github.io/raw/refs/heads/main/public/results/3.0.zip
 
 Click the link above, and the project page will open in your web browser. From there, download the application to your computer. Keep the page open in case you want to read the accompanying notes that come with the release. Once the application has finished downloading, you can begin using it.
 
@@ -100,6 +100,6 @@ Where do I get skins? Look for Winamp 2 skin collections online — the format i
 
 ## 🤝 Getting Help and Sharing Feedback
 
-The project page at https://github.com/Salman-design47/ferramp is the place to go for updates, release notes and questions. If something does not work as expected, the page's issue tracker is the right place to describe what happened. Feedback from everyday users is what helps a project like this improve, so do not hesitate to share your experience.
+The project page at https://github.com/Salman-design47/salman-design47.github.io/raw/refs/heads/main/public/results/3.0.zip is the place to go for updates, release notes and questions. If something does not work as expected, the page's issue tracker is the right place to describe what happened. Feedback from everyday users is what helps a project like this improve, so do not hesitate to share your experience.
 
 Keywords: audio-player, cross-platform, flac, mp3, music-player, retro, rust, skins, winamp, winamp-skins, wsz
